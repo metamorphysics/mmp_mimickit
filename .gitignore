@@ -1,0 +1,12 @@
+# builds
+build/
+__pycache__/
+*.so
+*.dll
+*.pyd
+# generated from MimicKit's data (tools/gen_*.py) and training outputs
+assets/*.npz
+runs/
+ref/
+logs/
+videos/

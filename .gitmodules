@@ -1,0 +1,8 @@
+[submodule "bullet4"]
+	path = third_party/bullet4
+	url = https://github.com/bulletphysics/bullet4.git
+	branch = main
+[submodule "cutlass"]
+	path = third_party/cutlass
+	url = https://github.com/NVIDIA/cutlass.git
+	shallow = true
