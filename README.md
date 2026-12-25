@@ -9,15 +9,16 @@ trained policy goes back as a checkpoint of the original and is scored by the or
 ## Results
 One RTX 5090, 2,000 iterations of 131,072 samples (MimicKit's 4,096 worlds x 32 steps; here 16,384 x 8). Returns: MimicKit's own
 `test_model` in its unmodified Newton (MuJoCo-Warp) environment, 4,096 episodes. The original's times are its training
-iterations measured on the same GPU (`tools/time_mimickit.py`: 352 ms for DeepMimic, 969.5 ms for AMP).
+iterations measured on the same GPU (`tools/time_mimickit.py`: 352 ms for DeepMimic, 969.5 ms for AMP). Both sides were timed
+on an otherwise idle GPU, with this repository's `train_*.py` as cloned.
 
 | Task | MimicKit (Newton + PyTorch) | This repository | Faster | Return in MimicKit: original → here |
 | --- | ---: | ---: | ---: | ---: |
-| DeepMimic spin kick (PPO) | 704 s | 25.5 s | 28x | 265.9 → 268.1 (no falls) |
-| AMP location (PPO + discriminator) | 1,939 s | 69 s | 28x | 255.0 → 429–443 |
+| DeepMimic spin kick (PPO) | 704 s | 23.2 s | 30x | 265.9 → 267.8 |
+| AMP location (PPO + discriminator) | 1,939 s | 65.8 s | 29x | 255.0 → 431.2 |
 | AMP location, MimicKit's whole schedule (17,100 iterations) | 4.6 h | 11 min | 25x | 426.6 (after 8,000 iterations, 4.3 h) → 468.7 |
 
-AMP step by step, each a complete run of 2,000 iterations scored by MimicKit (style: the reward MimicKit's pretrained
+AMP step by step (development runs), each a complete run of 2,000 iterations scored by MimicKit (style: the reward MimicKit's pretrained
 discriminator gives the motion, per step; higher is more like the motion data):
 
 | Step | Training | Faster | Return | Style |
@@ -50,6 +51,24 @@ MimicKit with its data and its Python environment (Newton / MuJoCo-Warp, PyTorch
     python tools/eval_amp.py runs/amp.npz --style
     python tools/time_mimickit.py amp       # the original's training iteration on this GPU, for the comparison
 
+## Use the policy in MimicKit
+Training writes numpy files (`runs/*.npz`: policy, critic, observation normalizer and, for AMP, the discriminator). To use
+one as a MimicKit model, export it in MimicKit's environment; the command prints MimicKit's line to run it:
+
+    python tools/export_mimickit.py runs/amp.npz runs/amp.pt
+
+    cd ../MimicKit                           # watch it in MimicKit's own viewer
+    python mimickit/run.py --mode test --num_envs 4 --visualize true --model_file ../mmp_mimickit/runs/amp.pt \
+        --engine_config data/engines/newton_engine.yaml --env_config data/envs/amp_location_humanoid_env.yaml \
+        --agent_config data/agents/amp_task_humanoid_agent.yaml
+
+The checkpoint is an ordinary MimicKit model (networks padded with zero units to MimicKit's [1024, 512], the same
+functions; normalizers converted). Anything MimicKit does with its models works with it: `--mode test` for the score,
+`--mode train --model_file ...` to continue training in MimicKit (it starts from the exported policy, critic and
+discriminator, with a fresh optimizer and replay buffer). For DeepMimic use `runs/deepmimic.npz` and MimicKit's
+`deepmimic_humanoid_env.yaml` and `deepmimic_humanoid_ppo_agent.yaml`. MimicKit's Isaac Gym engine should load it too
+(not tested here).
+
 ## The workflow, for another repository
 1. **Audit the original.** Read its live code, not its documentation: the physics settings, the order of observation, reward,
    termination and reset within a step, the observation's frames, the PPO and discriminator settings. Here: MimicKit's
@@ -76,6 +95,7 @@ MimicKit with its data and its Python environment (Newton / MuJoCo-Warp, PyTorch
 | `src/mimic_*`, `src/reward.h` | the DeepMimic task and its trainer |
 | `src/amp_*` | the AMP location task (observations, target, demonstrations, discriminator history) and its trainer |
 | `third_party/bullet4/extras/mmp_ppo` | PPO and the AMP discriminator (submodule) |
+| `tools/export_mimickit.py` | a trained policy as a MimicKit checkpoint |
 | `tools/` | tables from MimicKit's data, evaluation and timing in MimicKit, recordings for the tests, foot slip |
 | `tools/dump_mj_model.py`, `tools/gen_tables.py`, `assets/humanoid_newton.mjb` | the humanoid as MimicKit's Newton engine compiles it, and its constants for the physics kernel (`src/model_tables.h`) |
 | `tools/video/` | path-traced videos (optional: needs `mujoco` and Metamorphysics' TDS path tracer) |
@@ -83,8 +103,8 @@ MimicKit with its data and its Python environment (Newton / MuJoCo-Warp, PyTorch
 
 ## Platforms
 - **Linux with an NVIDIA GPU:** tested (CUDA 13.4, RTX 5090).
-- **Windows with an NVIDIA GPU:** CMake and the Python side are written for it (`.dll`, `nvcuda.dll`), but it is not tested
-  yet, and mmp_ppo's optional multi-GPU loader (`dlopen`) needs a Windows path first.
+- **Windows with an NVIDIA GPU:** CMake, the Python side (`.dll`, `nvcuda.dll`) and mmp_ppo are written for it, but it is
+  not tested yet.
 - **macOS:** not supported. The speed comes from CUDA, which macOS does not have.
 
 ## Read this before quoting the numbers
