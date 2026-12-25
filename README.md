@@ -42,7 +42,7 @@ MimicKit with its data and its Python environment (Newton / MuJoCo-Warp, PyTorch
     python tools/gen_spinkick_tables.py     # the spin kick's reference motion  -> assets/spinkick_tables.npz
     python tools/gen_amp_tables.py          # the 56 locomotion clips of AMP     -> assets/amp_locomotion_tables.npz
 
-    # training: numpy and ctypes only, no PyTorch
+    # training: CUDA kernels (one CUDA graph an iteration), called from Python with numpy and ctypes; no PyTorch
     python train_deepmimic.py               # 2,000 iterations -> runs/deepmimic.npz
     python train_amp.py                     # 2,000 iterations -> runs/amp.npz   (--iters 17100: MimicKit's whole schedule)
 
