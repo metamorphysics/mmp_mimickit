@@ -121,3 +121,18 @@ discriminator, with a fresh optimizer and replay buffer). For DeepMimic use `run
 ## License
 Apache-2.0. MimicKit (Apache-2.0) supplies the task definitions and the motion data, from which the tables are generated
 locally; CUTLASS is BSD-3-Clause.
+
+## Citation
+If you use this repository, Metamorphysics, or Bullet 4 in your research, please cite:
+
+```bibtex
+@misc{coumans2026metamorphysicsgpuphysicsengine,
+      title={Metamorphysics: A GPU Physics Engine for Real2Sim2Real Robotics},
+      author={Erwin Coumans and Eric Heiden and Stan Birchfield},
+      year={2026},
+      eprint={2612.29337},
+      archivePrefix={arXiv},
+      primaryClass={cs.RO},
+      url={https://arxiv.org/abs/2612.29337},
+}
+```
